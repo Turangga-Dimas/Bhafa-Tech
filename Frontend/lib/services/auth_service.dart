@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,14 +52,16 @@ class AuthService {
   // 6. API Login
   static Future<Map<String, dynamic>> login(String email, String password) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/auth/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email,
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
 
@@ -70,6 +73,11 @@ class AuthService {
       } else {
         return {'success': false, 'message': data['message'] ?? 'Login gagal'};
       }
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Server tidak merespons (Timeout). Cek IP Host di Pengaturan (⚙️): ${ApiConfig.currentHost}',
+      };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi ke server gagal: $e'};
     }
@@ -87,20 +95,22 @@ class AuthService {
     String? storeDescription,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/register'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'name': name,
-          'email': email,
-          'password': password,
-          'phone': phone,
-          'address': address,
-          'role': role,
-          'store_name': storeName,
-          'store_description': storeDescription,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/auth/register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name,
+              'email': email,
+              'password': password,
+              'phone': phone,
+              'address': address,
+              'role': role,
+              'store_name': storeName,
+              'store_description': storeDescription,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
 
@@ -109,6 +119,11 @@ class AuthService {
       } else {
         return {'success': false, 'message': data['message'] ?? 'Registrasi gagal'};
       }
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Server tidak merespons (Timeout). Cek IP Host di Pengaturan (⚙️): ${ApiConfig.currentHost}',
+      };
     } catch (e) {
       return {'success': false, 'message': 'Koneksi ke server gagal: $e'};
     }
@@ -126,7 +141,7 @@ class AuthService {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-      );
+      ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

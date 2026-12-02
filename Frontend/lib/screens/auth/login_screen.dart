@@ -24,12 +24,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final res = await AuthService.login(
-      _emailController.text.trim(),
-      _passwordController.text,
-    );
-
-    setState(() => _isLoading = false);
+    Map<String, dynamic> res = {'success': false, 'message': 'Terjadi kesalahan'};
+    try {
+      res = await AuthService.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
 
     if (!mounted) return;
 

@@ -24,16 +24,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    final res = await AuthService.register(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      phone: _phoneController.text.trim(),
-      address: _addressController.text.trim(),
-      role: 'customer',
-    );
-
-    setState(() => _isLoading = false);
+    Map<String, dynamic> res = {'success': false, 'message': 'Terjadi kesalahan'};
+    try {
+      res = await AuthService.register(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        phone: _phoneController.text.trim(),
+        address: _addressController.text.trim(),
+        role: 'customer',
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
 
     if (!mounted) return;
 

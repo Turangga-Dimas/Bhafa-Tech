@@ -10,7 +10,8 @@ exports.getAllProducts = async (req, res, next) => {
     const condition = {};
 
     if (search) {
-      condition.name = { [Op.iLike || Op.like]: `%${search}%` };
+      const searchOp = process.env.DB_DIALECT === 'postgres' ? Op.iLike : Op.like;
+      condition.name = { [searchOp]: `%${search}%` };
     }
 
     if (category_id) {
