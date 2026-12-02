@@ -2,8 +2,10 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Buat direktori upload jika belum ada
-const uploadDir = path.join(__dirname, '../../uploads/products');
+// Buat direktori upload jika belum ada (gunakan /tmp di lingkungan serverless Vercel)
+const uploadDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads/products')
+  : path.join(__dirname, '../../uploads/products');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
