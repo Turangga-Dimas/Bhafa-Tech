@@ -9,37 +9,36 @@ const PORT = process.env.PORT || 5000;
 // Fungsi inisialisasi server & database
 const startServer = async () => {
   try {
-    // 1. Uji koneksi ke database PostgreSQL
+    // 1. Uji koneksi ke database MySQL (Aiven)
     await sequelize.authenticate();
-    console.log('✅ Berhasil terhubung ke database PostgreSQL (umkm_project_akhir)!');
+    console.log('✅ Berhasil terhubung ke database MySQL Aiven (Bhafa Tech)!');
 
-    // 2. Sinkronisasi Model ke Tabel PostgreSQL (tanpa menghapus data yang ada)
+    // 2. Sinkronisasi Model ke Tabel MySQL (tanpa menghapus data yang ada)
     await sequelize.sync();
-    console.log('✅ Semua model/tabel PostgreSQL berhasil disinkronisasi.');
+    console.log('✅ Semua model/tabel MySQL berhasil disinkronisasi.');
 
-    // 3. Auto-seed Kategori Default jika tabel masih kosong
+    // 3. Auto-seed Kategori Default Bhafa Tech jika tabel masih kosong
     const categoryCount = await Category.count();
     if (categoryCount === 0) {
       await Category.bulkCreate([
-        { name: 'Kuliner & Minuman Tradisional', image: 'kuliner.jpg' },
-        { name: 'Kerajinan Tangan & Anyaman', image: 'craft.jpg' },
-        { name: 'Fashion & Batik Nusantara', image: 'fashion.jpg' },
-        { name: 'Herbal, Madu & Pertanian', image: 'herbal.jpg' },
+        { name: 'Sparepart PC (RAM, SSD, VGA, PSU)', image: 'sparepart-pc.jpg' },
+        { name: 'Sparepart Laptop (Baterai, Charger, LCD)', image: 'sparepart-laptop.jpg' },
+        { name: 'Aksesoris & Perlengkapan Komputer (Mouse, Keyboard, dll.)', image: 'aksesoris-komputer.jpg' },
       ]);
-      console.log('🌱 Data awal (seed) kategori UMKM berhasil ditambahkan!');
+      console.log('🌱 Data awal (seed) 3 kategori Bhafa Tech berhasil ditambahkan!');
     }
 
     // 4. Jalankan Server
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 Server backend berjalan di http://localhost:${PORT}`);
+      console.log(`🚀 Server backend Bhafa Tech berjalan di http://localhost:${PORT}`);
       console.log(`📱 Untuk emulator Android, gunakan alamat: http://10.0.2.2:${PORT}`);
     });
   } catch (error) {
-    console.error('❌ Gagal menyalakan server atau koneksi PostgreSQL error:');
+    console.error('❌ Gagal menyalakan server atau koneksi MySQL error:');
     console.error(error.message);
     console.log('\n💡 Tips:');
-    console.log('1. Pastikan service PostgreSQL sudah aktif.');
-    console.log('2. Pastikan database "umkm_project_akhir" dan password di file .env sudah sesuai.');
+    console.log('1. Pastikan service MySQL Aiven dalam status Running.');
+    console.log('2. Pastikan kredensial DB_HOST, DB_PORT, DB_USER, dan DB_PASSWORD di file .env sudah sesuai.');
   }
 };
 

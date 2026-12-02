@@ -67,7 +67,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 24),
             const Text(
-              'UMKM NUSANTARA',
+              'BHAFA TECH',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 26,
@@ -77,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Dukung Produk Lokal & Bangga Buatan Indonesia',
+              'Sparepart PC, Laptop & Perlengkapan Komputer',
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 13,

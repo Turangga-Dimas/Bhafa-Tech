@@ -76,7 +76,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             children: [
               Text('Invoice: ${res['order'].invoiceNumber}'),
               const SizedBox(height: 8),
-              const Text('Terima kasih telah mendukung produk UMKM lokal.'),
+              const Text('Terima kasih telah berbelanja di Bhafa Tech.'),
             ],
           ),
           actions: [
@@ -222,7 +222,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             onChanged: (val) => setState(() => _paymentMethod = val!),
                           ),
                           RadioListTile<String>(
-                            title: const Text('QRIS UMKM'),
+                            title: const Text('QRIS'),
                             subtitle: const Text('Scan QRIS via Gopay, OVO, Dana, BCA Mobile'),
                             value: 'QRIS',
                             groupValue: _paymentMethod,

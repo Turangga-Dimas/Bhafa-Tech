@@ -165,14 +165,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                p.sellerStoreName ?? 'Toko UMKM Binaan',
+                                p.sellerStoreName ?? 'Bhafa Tech Official',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
                               const Text(
-                                'Penjual Terverifikasi UMKM Lokal',
+                                'Toko Resmi Sparepart PC, Laptop & Aksesoris',
                                 style: TextStyle(color: Colors.grey, fontSize: 12),
                               ),
                             ],

@@ -183,8 +183,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       backgroundColor: Colors.teal,
                       child: Icon(Icons.store, color: Colors.white),
                     ),
-                    title: Text(user.storeName ?? 'Toko UMKM Saya', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(user.storeDescription ?? 'Kelola produk dagangan Anda di sini'),
+                    title: Text(user.storeName ?? 'Kelola Produk Bhafa Tech', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(user.storeDescription ?? 'Tambah & kelola katalog sparepart toko'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.push(

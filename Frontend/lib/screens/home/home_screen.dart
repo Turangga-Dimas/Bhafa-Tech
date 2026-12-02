@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Icon(Icons.storefront, color: Colors.white),
             const SizedBox(width: 8),
             const Text(
-              'UMKM Nusantara',
+              'Bhafa Tech',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
           ],
@@ -104,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   controller: _searchController,
                   onSubmitted: (_) => _filterProducts(),
                   decoration: InputDecoration(
-                    hintText: 'Cari produk UMKM, makanan, kerajinan...',
+                    hintText: 'Cari RAM, SSD, mouse, keyboard, charger...',
                     prefixIcon: const Icon(Icons.search, color: Colors.teal),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -154,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
                             Text(
-                              'Bangga Buatan Lokal',
+                              'Bhafa Tech Official Store',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Dapatkan produk asli karya pengrajin & wirausaha daerah dengan kualitas terbaik!',
+                              'Sparepart PC, laptop, mouse & keyboard berkualitas dengan harga terbaik!',
                               style: TextStyle(color: Colors.white70, fontSize: 12),
                             ),
                           ],
@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: const Text(
-                  'Kategori UMKM',
+                  'Kategori Produk',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),

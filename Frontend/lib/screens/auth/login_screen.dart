@@ -140,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'Selamat Datang Kembali!',
+                    'Selamat Datang di Bhafa Tech!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24,
@@ -150,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Masuk untuk berbelanja produk UMKM terbaik',
+                    'Masuk untuk berbelanja sparepart PC, laptop & aksesoris',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: Colors.grey),
                   ),

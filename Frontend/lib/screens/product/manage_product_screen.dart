@@ -80,7 +80,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Tambah Produk UMKM',
+                        'Tambah Produk Bhafa Tech',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal),
                       ),
                       IconButton(
@@ -294,7 +294,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Kelola Produk UMKM'),
+        title: const Text('Kelola Produk Bhafa Tech'),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
       ),

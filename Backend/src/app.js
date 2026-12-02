@@ -19,13 +19,16 @@ app.use(express.urlencoded({ extended: true }));
 
 // Akses Static File Gambar Produk untuk Mobile App
 // URL akses: http://localhost:5000/uploads/products/<nama_file>
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+const uploadsPath = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.join(__dirname, '../uploads');
+app.use('/uploads', express.static(uploadsPath));
 
 // Health Check / Root Endpoint
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Backend E-Commerce UMKM Mobile API Siap Digunakan! 🚀',
+    message: 'Backend API E-Commerce Bhafa Tech Siap Digunakan! 🚀',
     version: '1.0.0',
     documentation: '/api/v1',
   });

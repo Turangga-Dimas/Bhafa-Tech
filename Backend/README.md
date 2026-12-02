@@ -1,6 +1,6 @@
-# 🛒 Backend API E-Commerce UMKM Mobile (Projek Akhir)
+# 🛒 Backend API E-Commerce Bhafa Tech (Projek Akhir)
 
-RESTful API backend untuk aplikasi mobile e-commerce UMKM menggunakan **Node.js**, **Express.js**, **Sequelize ORM**, dan **PostgreSQL** (pgAdmin).
+RESTful API backend untuk aplikasi mobile e-commerce toko tunggal **Bhafa Tech** (Sparepart PC, Laptop & Perlengkapan Komputer) menggunakan **Node.js**, **Express.js**, **Sequelize ORM**, dan **MySQL (Aiven Cloud)**.
 
 ---
 

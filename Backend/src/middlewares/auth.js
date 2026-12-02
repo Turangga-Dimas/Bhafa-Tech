@@ -28,14 +28,14 @@ const verifyToken = (req, res, next) => {
   }
 };
 
-// Khusus endpoint penjual / UMKM
+// Khusus endpoint Admin / Pemilik Toko Bhafa Tech
 const isUmkm = (req, res, next) => {
   if (req.user && (req.user.role === 'umkm' || req.user.role === 'admin')) {
     next();
   } else {
     return res.status(403).json({
       success: false,
-      message: 'Akses dibatasi hanya untuk akun UMKM/Penjual!',
+      message: 'Akses dibatasi hanya untuk Admin Bhafa Tech!',
     });
   }
 };
