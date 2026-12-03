@@ -51,6 +51,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  String _getSellerStatusLabel(String status) {
+    switch (status) {
+      case 'processing':
+        return 'Sedang diproses penjual';
+      case 'shipped':
+        return 'Sudah dikirim';
+      case 'completed':
+        return 'Selesai';
+      case 'cancelled':
+        return 'Dibatalkan penjual';
+      default:
+        return 'Menunggu diproses penjual';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -158,6 +173,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   Text(
                                     '${item.quantity}x @ ${CurrencyFormatter.formatRupiah(item.price)}',
                                     style: const TextStyle(color: Colors.grey, fontSize: 12),
+                                  ),
+                                  Text(
+                                    _getSellerStatusLabel(item.sellerStatus),
+                                    style: const TextStyle(
+                                      color: Colors.teal,
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),

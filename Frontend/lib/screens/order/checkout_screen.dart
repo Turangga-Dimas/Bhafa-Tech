@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/cart_model.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_service.dart';
@@ -18,8 +19,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _subtotal = 0.0;
   final double _shippingCost = 15000;
   String _paymentMethod = 'COD';
+  String _qrisProvider = 'GoPay';
+  String _bank = 'BCA';
   bool _isLoading = true;
   bool _isSubmitting = false;
+
+  String get _selectedPaymentLabel {
+    if (_paymentMethod == 'QRIS') return 'QRIS - $_qrisProvider';
+    if (_paymentMethod == 'Transfer Bank') return 'Transfer Bank - $_bank';
+    return 'COD';
+  }
 
   @override
   void initState() {
@@ -56,7 +65,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final res = await ApiService.checkout(
       address: _addressController.text.trim(),
-      paymentMethod: _paymentMethod,
+      paymentMethod: _selectedPaymentLabel,
       shippingCost: _shippingCost,
     );
 
@@ -202,7 +211,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                   // 3. Pilihan Metode Pembayaran
                   Card(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(14.0),
                       child: Column(
@@ -210,32 +221,185 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         children: [
                           const Text(
                             'Metode Pembayaran',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
                           ),
                           const SizedBox(height: 6),
-                          RadioListTile<String>(
-                            title: const Text('COD (Bayar di Tempat)'),
-                            subtitle: const Text('Bayar tunai saat kurir tiba di rumah'),
-                            value: 'COD',
+                          RadioGroup<String>(
                             groupValue: _paymentMethod,
-                            activeColor: Colors.teal,
-                            onChanged: (val) => setState(() => _paymentMethod = val!),
-                          ),
-                          RadioListTile<String>(
-                            title: const Text('QRIS'),
-                            subtitle: const Text('Scan QRIS via Gopay, OVO, Dana, BCA Mobile'),
-                            value: 'QRIS',
-                            groupValue: _paymentMethod,
-                            activeColor: Colors.teal,
-                            onChanged: (val) => setState(() => _paymentMethod = val!),
-                          ),
-                          RadioListTile<String>(
-                            title: const Text('Transfer Bank'),
-                            subtitle: const Text('BCA / BRI / Mandiri Virtual Account'),
-                            value: 'Transfer Bank',
-                            groupValue: _paymentMethod,
-                            activeColor: Colors.teal,
-                            onChanged: (val) => setState(() => _paymentMethod = val!),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _paymentMethod = value);
+                              }
+                            },
+                            child: Column(
+                              children: [
+                                RadioListTile<String>(
+                                  contentPadding: EdgeInsets.zero,
+                                  secondary: const _PaymentBrandBadge(
+                                    label: 'COD',
+                                    color: Colors.teal,
+                                    icon: Icons.payments_outlined,
+                                  ),
+                                  title: const Text('COD (Bayar di Tempat)'),
+                                  subtitle: const Text(
+                                    'Bayar tunai saat kurir tiba di rumah',
+                                  ),
+                                  value: 'COD',
+                                  activeColor: Colors.teal,
+                                ),
+                                RadioListTile<String>(
+                                  contentPadding: EdgeInsets.zero,
+                                  secondary: const _PaymentBrandBadge(
+                                    label: 'QRIS',
+                                    color: Color(0xFF009B72),
+                                    icon: Icons.qr_code_2,
+                                  ),
+                                  title: const Text('QRIS'),
+                                  subtitle: const Text(
+                                    'Bayar dengan aplikasi pilihanmu',
+                                  ),
+                                  value: 'QRIS',
+                                  activeColor: Colors.teal,
+                                ),
+                                if (_paymentMethod == 'QRIS')
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: 58,
+                                      right: 8,
+                                      bottom: 12,
+                                    ),
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: _qrisProvider,
+                                      isExpanded: true,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Bayar QRIS melalui',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(
+                                          value: 'GoPay',
+                                          child: _PaymentDropdownItem(
+                                            label: 'GoPay',
+                                            badge: 'G',
+                                            color: Color(0xFF00AED6),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'OVO',
+                                          child: _PaymentDropdownItem(
+                                            label: 'OVO',
+                                            badge: 'OVO',
+                                            color: Color(0xFF4C3494),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'DANA',
+                                          child: _PaymentDropdownItem(
+                                            label: 'DANA',
+                                            badge: 'D',
+                                            color: Color(0xFF118EEA),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'ShopeePay',
+                                          child: _PaymentDropdownItem(
+                                            label: 'ShopeePay',
+                                            badge: 'S',
+                                            color: Color(0xFFEE4D2D),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'LinkAja',
+                                          child: _PaymentDropdownItem(
+                                            label: 'LinkAja',
+                                            badge: 'LA',
+                                            color: Color(0xFFE3212C),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (value) {
+                                        if (value != null) {
+                                          setState(() => _qrisProvider = value);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                RadioListTile<String>(
+                                  contentPadding: EdgeInsets.zero,
+                                  secondary: const _PaymentBrandBadge(
+                                    label: 'BANK',
+                                    color: Color(0xFF174A8B),
+                                    icon: Icons.account_balance,
+                                  ),
+                                  title: const Text('Transfer Bank'),
+                                  subtitle: const Text(
+                                    'Pilih bank tujuan transfer',
+                                  ),
+                                  value: 'Transfer Bank',
+                                  activeColor: Colors.teal,
+                                ),
+                                if (_paymentMethod == 'Transfer Bank')
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: 58,
+                                      right: 8,
+                                      bottom: 12,
+                                    ),
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: _bank,
+                                      isExpanded: true,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Pilih bank',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(
+                                          value: 'BCA',
+                                          child: _PaymentDropdownItem(
+                                            label: 'BCA',
+                                            badge: 'BCA',
+                                            color: Color(0xFF005BAC),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'BRI',
+                                          child: _PaymentDropdownItem(
+                                            label: 'BRI',
+                                            badge: 'BRI',
+                                            color: Color(0xFF00529C),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'BNI',
+                                          child: _PaymentDropdownItem(
+                                            label: 'BNI',
+                                            badge: 'BNI',
+                                            color: Color(0xFFF15A24),
+                                          ),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'Mandiri',
+                                          child: _PaymentDropdownItem(
+                                            label: 'Mandiri',
+                                            badge: 'M',
+                                            color: Color(0xFF003B71),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (value) {
+                                        if (value != null) {
+                                          setState(() => _bank = value);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -312,6 +476,81 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _PaymentBrandBadge extends StatelessWidget {
+  const _PaymentBrandBadge({
+    required this.label,
+    required this.color,
+    this.icon,
+  });
+
+  final String label;
+  final Color color;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 52,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: icon == null
+          ? Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: Colors.white, size: 17),
+                const SizedBox(width: 2),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _PaymentDropdownItem extends StatelessWidget {
+  const _PaymentDropdownItem({
+    required this.label,
+    required this.badge,
+    required this.color,
+  });
+
+  final String label;
+  final String badge;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _PaymentBrandBadge(label: badge, color: color),
+        const SizedBox(width: 10),
+        Text(label),
+      ],
     );
   }
 }
