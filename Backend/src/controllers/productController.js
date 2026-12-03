@@ -24,7 +24,7 @@ exports.getAllProducts = async (req, res, next) => {
         {
           model: User,
           as: 'seller',
-          attributes: ['id', 'name', 'store_name', 'phone', 'address'],
+          attributes: ['id', 'name', 'store_name', 'phone', 'address', 'is_store_open'],
         },
         {
           model: Category,
@@ -55,7 +55,7 @@ exports.getProductById = async (req, res, next) => {
         {
           model: User,
           as: 'seller',
-          attributes: ['id', 'name', 'store_name', 'phone', 'address'],
+          attributes: ['id', 'name', 'store_name', 'phone', 'address', 'is_store_open'],
         },
         {
           model: Category,
