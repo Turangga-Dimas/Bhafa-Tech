@@ -8,6 +8,11 @@ import '../models/user_model.dart';
 class AuthService {
   static const String tokenKey = 'jwt_token';
   static const String userKey = 'user_data';
+  static String get _connectionFailureMessage =>
+      'Tidak dapat terhubung ke server di ${ApiConfig.currentHost}. '
+      'Jika menggunakan HP Android fisik, buka Pengaturan Server dan isi '
+      'IPv4 komputer:5000 (cek dengan perintah ipconfig), bukan 10.0.2.2. '
+      'Pastikan HP dan komputer berada di Wi-Fi yang sama.';
 
   // 1. Simpan Token & User ke SharedPreferences
   static Future<void> saveAuthData(String token, UserModel user) async {
@@ -49,6 +54,39 @@ class AuthService {
     await prefs.remove(userKey);
   }
 
+  static Future<Map<String, dynamic>> setStoreOpen(bool isOpen) async {
+    try {
+      final token = await getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Sesi login tidak ditemukan.'};
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('${ApiConfig.baseUrl}/auth/store-status'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'is_store_open': isOpen}),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(response.body);
+      return {
+        'success': response.statusCode == 200 && data['success'] == true,
+        'message': data['message'] ?? 'Gagal mengubah status toko.',
+        'is_store_open': data['data']?['is_store_open'],
+      };
+    } on TimeoutException {
+      return {'success': false, 'message': _connectionFailureMessage};
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'Gagal mengubah status toko: $error',
+      };
+    }
+  }
+
   // 6. API Login
   static Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -74,12 +112,12 @@ class AuthService {
         return {'success': false, 'message': data['message'] ?? 'Login gagal'};
       }
     } on TimeoutException {
+      return {'success': false, 'message': _connectionFailureMessage};
+    } catch (e) {
       return {
         'success': false,
-        'message': 'Server tidak merespons (Timeout). Cek IP Host di Pengaturan (⚙️): ${ApiConfig.currentHost}',
+        'message': '$_connectionFailureMessage Detail: $e',
       };
-    } catch (e) {
-      return {'success': false, 'message': 'Koneksi ke server gagal: $e'};
     }
   }
 
@@ -120,12 +158,12 @@ class AuthService {
         return {'success': false, 'message': data['message'] ?? 'Registrasi gagal'};
       }
     } on TimeoutException {
+      return {'success': false, 'message': _connectionFailureMessage};
+    } catch (e) {
       return {
         'success': false,
-        'message': 'Server tidak merespons (Timeout). Cek IP Host di Pengaturan (⚙️): ${ApiConfig.currentHost}',
+        'message': '$_connectionFailureMessage Detail: $e',
       };
-    } catch (e) {
-      return {'success': false, 'message': 'Koneksi ke server gagal: $e'};
     }
   }
 
@@ -154,5 +192,64 @@ class AuthService {
       }
     } catch (_) {}
     return getCurrentUser();
+  }
+
+  static Future<Map<String, dynamic>> updateProfile({
+    required String name,
+    required String phone,
+    required String address,
+    String? storeName,
+    String? storeDescription,
+  }) async {
+    try {
+      final token = await getToken();
+      if (token == null) {
+        return {'success': false, 'message': 'Sesi login tidak ditemukan.'};
+      }
+
+      final payload = <String, dynamic>{
+        'name': name.trim(),
+        'phone': phone.trim(),
+        'address': address.trim(),
+      };
+      if (storeName != null) payload['store_name'] = storeName.trim();
+      if (storeDescription != null) {
+        payload['store_description'] = storeDescription.trim();
+      }
+
+      final response = await http
+          .put(
+            Uri.parse('${ApiConfig.baseUrl}/auth/profile'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 12));
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        final user = UserModel.fromJson(data['data']);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(userKey, jsonEncode(user.toJson()));
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Profil berhasil diperbarui.',
+          'user': user,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Profil gagal diperbarui.',
+      };
+    } on TimeoutException {
+      return {'success': false, 'message': _connectionFailureMessage};
+    } catch (error) {
+      return {
+        'success': false,
+        'message': 'Gagal memperbarui profil: $error',
+      };
+    }
   }
 }

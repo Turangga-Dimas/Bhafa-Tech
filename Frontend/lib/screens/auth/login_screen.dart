@@ -68,7 +68,10 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Gunakan:\n• 10.0.2.2:5000 (Android Emulator)\n• 192.168.x.x:5000 (HP Fisik via WiFi)',
+              'Android Emulator: 10.0.2.2:5000\n'
+              'HP fisik: isi IPv4 komputer:5000 (cek dengan ipconfig). '
+              'Jangan gunakan 10.0.2.2 di HP fisik; pastikan HP dan komputer '
+              'terhubung ke Wi-Fi yang sama.',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 12),

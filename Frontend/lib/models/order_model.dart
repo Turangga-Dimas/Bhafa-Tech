@@ -6,6 +6,7 @@ class OrderItemModel {
   final int productId;
   final int quantity;
   final double price;
+  final String sellerStatus;
   final ProductModel? product;
 
   OrderItemModel({
@@ -14,6 +15,7 @@ class OrderItemModel {
     required this.productId,
     required this.quantity,
     required this.price,
+    this.sellerStatus = 'pending',
     this.product,
   });
 
@@ -24,6 +26,7 @@ class OrderItemModel {
       productId: json['product_id'] is int ? json['product_id'] : int.tryParse(json['product_id']?.toString() ?? '0') ?? 0,
       quantity: json['quantity'] is int ? json['quantity'] : int.tryParse(json['quantity']?.toString() ?? '1') ?? 1,
       price: json['price'] != null ? double.tryParse(json['price'].toString()) ?? 0.0 : 0.0,
+      sellerStatus: json['seller_status'] ?? 'pending',
       product: json['product'] != null ? ProductModel.fromJson(json['product']) : null,
     );
   }
@@ -40,6 +43,8 @@ class OrderModel {
   final String paymentMethod;
   final String status;
   final String createdAt;
+  final String? customerName;
+  final String? customerPhone;
   final List<OrderItemModel> items;
 
   OrderModel({
@@ -53,10 +58,13 @@ class OrderModel {
     required this.paymentMethod,
     required this.status,
     required this.createdAt,
+    this.customerName,
+    this.customerPhone,
     required this.items,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
+    final user = json['user'] is Map ? json['user'] as Map : null;
     List<OrderItemModel> itemList = [];
     if (json['items'] != null && json['items'] is List) {
       itemList = (json['items'] as List)
@@ -75,6 +83,8 @@ class OrderModel {
       paymentMethod: json['payment_method'] ?? 'COD',
       status: json['status'] ?? 'pending',
       createdAt: json['created_at'] ?? '',
+      customerName: user?['name'],
+      customerPhone: user?['phone'],
       items: itemList,
     );
   }

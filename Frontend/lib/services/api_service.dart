@@ -41,6 +41,26 @@ class ApiService {
     return [];
   }
 
+  static Future<Map<String, dynamic>> createCategory({
+    required String name,
+  }) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/categories'),
+        headers: headers,
+        body: jsonEncode({'name': name.trim()}),
+      );
+      final data = jsonDecode(response.body);
+      return {
+        'success': response.statusCode == 201 && data['success'] == true,
+        'message': data['message'] ?? 'Kategori gagal ditambahkan.',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'Gagal menambahkan kategori: $error'};
+    }
+  }
+
   // ===================== PRODUK =====================
   static Future<List<ProductModel>> getProducts({String? search, int? categoryId}) async {
     try {
@@ -150,6 +170,54 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> updateProduct({
+    required int id,
+    required int categoryId,
+    required String name,
+    required String description,
+    required double price,
+    required int stock,
+    required int weight,
+    XFile? imageFile,
+  }) async {
+    try {
+      final token = await AuthService.getToken();
+      final request = http.MultipartRequest(
+        'PUT',
+        Uri.parse('${ApiConfig.baseUrl}/products/$id'),
+      );
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      request.fields['category_id'] = categoryId.toString();
+      request.fields['name'] = name;
+      request.fields['description'] = description;
+      request.fields['price'] = price.toString();
+      request.fields['stock'] = stock.toString();
+      request.fields['weight'] = weight.toString();
+      if (imageFile != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'image',
+            await imageFile.readAsBytes(),
+            filename: imageFile.name,
+          ),
+        );
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      final data = jsonDecode(response.body);
+      return {
+        'success': response.statusCode == 200 && data['success'] == true,
+        'message': data['message'] ?? 'Status ${response.statusCode}',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'Gagal memperbarui produk: $error'};
+    }
+  }
+
   static Future<bool> deleteProduct(int id) async {
     try {
       final headers = await _getHeaders();
@@ -231,6 +299,23 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> clearCart() async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.baseUrl}/cart'),
+        headers: headers,
+      );
+      final data = jsonDecode(response.body);
+      return {
+        'success': response.statusCode == 200 && data['success'] == true,
+        'message': data['message'] ?? 'Keranjang gagal dikosongkan.',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'Gagal mengosongkan keranjang: $error'};
+    }
+  }
+
   // ===================== ORDERS & CHECKOUT =====================
   static Future<Map<String, dynamic>> checkout({
     required String address,
@@ -273,6 +358,48 @@ class ApiService {
       debugPrint('Error getMyOrders: $e');
     }
     return [];
+  }
+
+  static Future<List<OrderModel>> getSellerOrders() async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/orders/seller'),
+        headers: headers,
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] is List) {
+          return (data['data'] as List)
+              .map((order) => OrderModel.fromJson(order))
+              .toList();
+        }
+      }
+    } catch (error) {
+      debugPrint('Error getSellerOrders: $error');
+    }
+    return [];
+  }
+
+  static Future<Map<String, dynamic>> updateSellerOrderItemStatus(
+    int itemId,
+    String status,
+  ) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}/orders/seller-items/$itemId/status'),
+        headers: headers,
+        body: jsonEncode({'status': status}),
+      );
+      final data = jsonDecode(response.body);
+      return {
+        'success': response.statusCode == 200 && data['success'] == true,
+        'message': data['message'] ?? 'Gagal memperbarui status pesanan.',
+      };
+    } catch (error) {
+      return {'success': false, 'message': 'Gagal memperbarui pesanan: $error'};
+    }
   }
 
   static Future<OrderModel?> getOrderDetail(int id) async {

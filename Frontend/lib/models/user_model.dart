@@ -7,6 +7,7 @@ class UserModel {
   final String role; // 'customer', 'umkm', 'admin'
   final String? storeName;
   final String? storeDescription;
+  final bool isStoreOpen;
 
   UserModel({
     required this.id,
@@ -17,9 +18,11 @@ class UserModel {
     required this.role,
     this.storeName,
     this.storeDescription,
+    this.isStoreOpen = true,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final storeOpenValue = json['is_store_open'];
     return UserModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       name: json['name'] ?? '',
@@ -29,6 +32,11 @@ class UserModel {
       role: json['role'] ?? 'customer',
       storeName: json['store_name'],
       storeDescription: json['store_description'],
+      isStoreOpen: storeOpenValue == null
+          ? true
+          : storeOpenValue == true ||
+              storeOpenValue == 1 ||
+              storeOpenValue.toString() == '1',
     );
   }
 
@@ -42,6 +50,7 @@ class UserModel {
       'role': role,
       'store_name': storeName,
       'store_description': storeDescription,
+      'is_store_open': isStoreOpen,
     };
   }
 

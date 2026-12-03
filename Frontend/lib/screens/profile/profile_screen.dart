@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../config/api_config.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
+import '../category/manage_category_screen.dart';
 import '../product/manage_product_screen.dart';
 import '../order/order_history_screen.dart';
+import '../order/seller_order_screen.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,6 +18,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserModel? _user;
   bool _isLoading = true;
+  bool _isUpdatingStoreStatus = false;
 
   @override
   void initState() {
@@ -32,6 +35,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _editProfile() async {
+    final user = _user;
+    if (user == null) return;
+
+    final updatedUser = await Navigator.push<UserModel>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(user: user),
+      ),
+    );
+    if (updatedUser != null && mounted) {
+      setState(() => _user = updatedUser);
+    }
+  }
+
+  Future<void> _setStoreOpen(bool isOpen) async {
+    setState(() => _isUpdatingStoreStatus = true);
+    final result = await AuthService.setStoreOpen(isOpen);
+    if (!mounted) return;
+
+    if (result['success'] == true && _user != null) {
+      final updatedUser = UserModel.fromJson({
+        ..._user!.toJson(),
+        'is_store_open': result['is_store_open'] ?? isOpen,
+      });
+      final token = await AuthService.getToken();
+      if (token != null) await AuthService.saveAuthData(token, updatedUser);
+      if (!mounted) return;
+      setState(() => _user = updatedUser);
+    }
+
+    setState(() => _isUpdatingStoreStatus = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result['message'] ?? 'Gagal mengubah status toko.'),
+        backgroundColor:
+            result['success'] == true ? Colors.teal : Colors.redAccent,
+      ),
+    );
   }
 
   void _logout() async {
@@ -60,48 +104,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         (route) => false,
       );
     }
-  }
-
-  void _showHostConfigDialog() {
-    final controller = TextEditingController(text: ApiConfig.currentHost);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ganti Alamat Server'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Ubah IP host jika berpindah jaringan WiFi laptop:',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                labelText: 'Host IP:Port',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          ElevatedButton(
-            onPressed: () async {
-              await ApiConfig.setHost(controller.text.trim());
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Host diubah ke: ${ApiConfig.currentHost}')),
-              );
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -162,7 +164,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      (user != null && user.isUmkm) ? '🛡️ Admin / Pemilik Toko' : '👤 Pembeli (Customer)',
+                      user?.role == 'admin'
+                          ? '🛡️ Administrator'
+                          : user?.role == 'umkm'
+                              ? '🏪 Penjual'
+                              : '👤 Pembeli (Customer)',
                       style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -172,26 +178,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 16),
 
-            // Informasi Toko (Jika role = UMKM)
+            // Seller tools
             if (user != null && user.isUmkm) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Colors.teal,
-                      child: Icon(Icons.store, color: Colors.white),
-                    ),
-                    title: Text(user.storeName ?? 'Kelola Produk Bhafa Tech', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(user.storeDescription ?? 'Tambah & kelola katalog sparepart toko'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const ManageProductScreen()),
-                      );
-                    },
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Colors.teal,
+                          child: Icon(Icons.inventory_2, color: Colors.white),
+                        ),
+                        title: const Text('Kelola Produk'),
+                        subtitle: Text(user.storeName ?? 'Tambah dan atur produk toko'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ManageProductScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Colors.orange,
+                          child: Icon(Icons.receipt_long, color: Colors.white),
+                        ),
+                        title: const Text('Pesanan Masuk'),
+                        subtitle: const Text('Lihat dan proses pesanan produk toko'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SellerOrderScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.storefront, color: Colors.teal),
+                        title: Text(
+                          user.isStoreOpen ? 'Toko sedang buka' : 'Toko sedang tutup',
+                        ),
+                        subtitle: Text(
+                          user.isStoreOpen
+                              ? 'Pembeli bisa memesan produk'
+                              : 'Pemesanan produk dihentikan',
+                        ),
+                        value: user.isStoreOpen,
+                        onChanged: _isUpdatingStoreStatus ? null : _setStoreOpen,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -206,6 +250,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   children: [
                     ListTile(
+                      leading: const Icon(Icons.edit_outlined, color: Colors.teal),
+                      title: const Text('Edit Profil'),
+                      subtitle: const Text('Ubah nama, nomor telepon, atau alamat'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _editProfile,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
                       leading: const Icon(Icons.assignment, color: Colors.teal),
                       title: const Text('Riwayat Transaksi Saya'),
                       trailing: const Icon(Icons.chevron_right),
@@ -216,6 +268,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                     ),
+                    if (user?.role == 'admin') ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.category_outlined, color: Colors.teal),
+                        title: const Text('Kelola Kategori'),
+                        subtitle: const Text('Tambah kategori katalog produk'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ManageCategoryScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.phone, color: Colors.teal),
@@ -227,14 +296,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       leading: const Icon(Icons.location_on, color: Colors.teal),
                       title: const Text('Alamat Pengiriman'),
                       subtitle: Text(user?.address ?? 'Belum diatur'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.wifi, color: Colors.teal),
-                      title: const Text('Pengaturan IP Server Backend'),
-                      subtitle: Text(ApiConfig.currentHost),
-                      trailing: const Icon(Icons.edit, size: 20),
-                      onTap: _showHostConfigDialog,
                     ),
                   ],
                 ),
