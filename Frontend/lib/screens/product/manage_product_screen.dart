@@ -8,6 +8,26 @@ import '../../models/product_model.dart';
 import '../../services/api_service.dart';
 import '../../utils/currency_formatter.dart';
 
+class _ProductFormData {
+  const _ProductFormData({
+    required this.categoryId,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.stock,
+    required this.weight,
+    this.imageFile,
+  });
+
+  final int categoryId;
+  final String name;
+  final String description;
+  final double price;
+  final int stock;
+  final int weight;
+  final XFile? imageFile;
+}
+
 class ManageProductScreen extends StatefulWidget {
   const ManageProductScreen({super.key});
 
@@ -36,7 +56,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
     }
   }
 
-  void _showAddProductDialog() async {
+  void _showProductDialog({ProductModel? product}) async {
     final List<CategoryModel> categories = await ApiService.getCategories();
     if (!mounted) return;
 
@@ -47,16 +67,25 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
       return;
     }
 
-    final nameController = TextEditingController();
-    final descController = TextEditingController();
-    final priceController = TextEditingController();
-    final stockController = TextEditingController();
-    final weightController = TextEditingController(text: '200');
+    final nameController = TextEditingController(text: product?.name ?? '');
+    final descController = TextEditingController(text: product?.description ?? '');
+    final priceController = TextEditingController(
+      text: product == null ? '' : product.price.toStringAsFixed(0),
+    );
+    final stockController = TextEditingController(
+      text: product?.stock.toString() ?? '',
+    );
+    final weightController = TextEditingController(
+      text: product?.weight.toString() ?? '200',
+    );
 
-    int selectedCatId = categories.first.id;
+    int selectedCatId = product != null &&
+            categories.any((category) => category.id == product.categoryId)
+        ? product.categoryId
+        : categories.first.id;
     XFile? pickedImage;
 
-    await showModalBottomSheet(
+    final formData = await showModalBottomSheet<_ProductFormData>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -80,7 +109,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Tambah Produk Bhafa Tech',
+                        'Tambah atau Edit Produk',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal),
                       ),
                       IconButton(
@@ -114,7 +143,12 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                             ? (kIsWeb
                                 ? Image.network(pickedImage!.path, fit: BoxFit.cover)
                                 : Image.file(File(pickedImage!.path), fit: BoxFit.cover))
-                            : Column(
+                            : product?.image != null && product!.image!.isNotEmpty
+                                ? Image.network(
+                                    '${ApiConfig.uploadsUrl}/${product.image}',
+                                    fit: BoxFit.cover,
+                                  )
+                                : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: const [
                                   Icon(Icons.add_a_photo, color: Colors.teal, size: 30),
@@ -130,6 +164,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                   // Kategori Dropdown
                   DropdownButtonFormField<int>(
                     value: selectedCatId,
+                    isExpanded: true,
                     decoration: InputDecoration(
                       labelText: 'Kategori Produk',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -138,7 +173,11 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                     items: categories.map((c) {
                       return DropdownMenuItem<int>(
                         value: c.id,
-                        child: Text(c.name),
+                        child: Text(
+                          c.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -209,7 +248,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                   const SizedBox(height: 18),
 
                   ElevatedButton(
-                    onPressed: () async {
+                    onPressed: () {
                       if (nameController.text.trim().isEmpty || priceController.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Nama dan harga wajib diisi!')),
@@ -217,32 +256,42 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                         return;
                       }
 
-                      final price = double.tryParse(priceController.text.trim()) ?? 0;
-                      final stock = int.tryParse(stockController.text.trim()) ?? 0;
-                      final weight = int.tryParse(weightController.text.trim()) ?? 200;
-
-                      Navigator.pop(ctx);
-                      setState(() => _isLoading = true);
-
-                      final res = await ApiService.addProduct(
-                        categoryId: selectedCatId,
-                        name: nameController.text.trim(),
-                        description: descController.text.trim(),
-                        price: price,
-                        stock: stock,
-                        weight: weight,
-                        imageFile: pickedImage,
-                      );
-
-                      if (mounted) {
+                      final price = double.tryParse(priceController.text.trim());
+                      if (price == null || price <= 0) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(res['message'] ?? 'Status produk'),
-                            backgroundColor: res['success'] == true ? Colors.teal : Colors.red,
-                          ),
+                          const SnackBar(content: Text('Harga harus lebih dari 0.')),
                         );
-                        _loadMyProducts();
+                        return;
                       }
+
+                      final stock = int.tryParse(stockController.text.trim());
+                      if (stock == null || stock < 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Stok harus berupa angka nol atau lebih.')),
+                        );
+                        return;
+                      }
+
+                      final weight = int.tryParse(weightController.text.trim());
+                      if (weight == null || weight <= 0) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Berat harus berupa angka lebih dari 0.')),
+                        );
+                        return;
+                      }
+
+                      Navigator.pop(
+                        ctx,
+                        _ProductFormData(
+                          categoryId: selectedCatId,
+                          name: nameController.text.trim(),
+                          description: descController.text.trim(),
+                          price: price,
+                          stock: stock,
+                          weight: weight,
+                          imageFile: pickedImage,
+                        ),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.teal,
@@ -250,13 +299,66 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Simpan Produk Baru', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: Text(
+                      product == null ? 'Simpan Produk Baru' : 'Simpan Perubahan',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+    nameController.dispose();
+    descController.dispose();
+    priceController.dispose();
+    stockController.dispose();
+    weightController.dispose();
+
+    if (formData == null || !mounted) return;
+
+    setState(() => _isLoading = true);
+    Map<String, dynamic> result;
+    try {
+      result = product == null
+          ? await ApiService.addProduct(
+              categoryId: formData.categoryId,
+              name: formData.name,
+              description: formData.description,
+              price: formData.price,
+              stock: formData.stock,
+              weight: formData.weight,
+              imageFile: formData.imageFile,
+            )
+          : await ApiService.updateProduct(
+              id: product.id,
+              categoryId: formData.categoryId,
+              name: formData.name,
+              description: formData.description,
+              price: formData.price,
+              stock: formData.stock,
+              weight: formData.weight,
+              imageFile: formData.imageFile,
+            );
+
+      if (result['success'] == true) {
+        _myProducts = await ApiService.getMyProducts();
+      }
+    } catch (error) {
+      result = {
+        'success': false,
+        'message': 'Gagal menyimpan produk: $error',
+      };
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result['message'] ?? 'Status produk'),
+        backgroundColor: result['success'] == true ? Colors.teal : Colors.red,
       ),
     );
   }
@@ -299,7 +401,7 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddProductDialog,
+        onPressed: () => _showProductDialog(),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -355,9 +457,20 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                               Text('Stok: ${p.stock} pcs • ${p.weight} gram', style: const TextStyle(fontSize: 12, color: Colors.grey)),
                             ],
                           ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.red),
-                            onPressed: () => _deleteProduct(p),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined, color: Colors.teal),
+                                onPressed: () => _showProductDialog(product: p),
+                                tooltip: 'Edit produk',
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                onPressed: () => _deleteProduct(p),
+                                tooltip: 'Hapus produk',
+                              ),
+                            ],
                           ),
                         ),
                       );

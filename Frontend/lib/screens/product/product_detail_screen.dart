@@ -172,10 +172,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 ),
                               ),
                               const Text(
-                                'Toko Resmi Sparepart PC, Laptop & Aksesoris',
+                                'Status toko',
                                 style: TextStyle(color: Colors.grey, fontSize: 12),
                               ),
                             ],
+                          ),
+                        ),
+                        Text(
+                          p.sellerStoreOpen ? 'BUKA' : 'TUTUP',
+                          style: TextStyle(
+                            color: p.sellerStoreOpen ? Colors.teal : Colors.red,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],
@@ -253,7 +260,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: p.stock > 0 ? () => _addToCart(navigateToCheckout: false) : null,
+                onPressed: p.stock > 0 && p.sellerStoreOpen
+                    ? () => _addToCart(navigateToCheckout: false)
+                    : null,
                 icon: const Icon(Icons.add_shopping_cart, color: Colors.teal),
                 label: const Text('+ Keranjang', style: TextStyle(color: Colors.teal)),
                 style: OutlinedButton.styleFrom(
@@ -266,7 +275,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: ElevatedButton(
-                onPressed: p.stock > 0 ? () => _addToCart(navigateToCheckout: true) : null,
+                onPressed: p.stock > 0 && p.sellerStoreOpen
+                    ? () => _addToCart(navigateToCheckout: true)
+                    : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.teal,
                   foregroundColor: Colors.white,
@@ -274,7 +285,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 child: Text(
-                  p.stock > 0 ? 'Beli Sekarang' : 'Habis',
+                  !p.sellerStoreOpen
+                      ? 'Toko Tutup'
+                      : p.stock > 0
+                          ? 'Beli Sekarang'
+                          : 'Habis',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),

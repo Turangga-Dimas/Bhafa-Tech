@@ -365,21 +365,30 @@ class _HomeScreenState extends State<HomeScreen> {
                         'Stok: ${product.stock}',
                         style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
                       ),
-                      InkWell(
-                        onTap: () => _quickAddToCart(product),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.teal,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Icon(
-                            Icons.add_shopping_cart,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                      ),
+                      product.sellerStoreOpen
+                          ? InkWell(
+                              onTap: () => _quickAddToCart(product),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: Colors.teal,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(
+                                  Icons.add_shopping_cart,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                              ),
+                            )
+                          : const Text(
+                              'Toko tutup',
+                              style: TextStyle(
+                                color: Colors.redAccent,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ],
                   ),
                 ],

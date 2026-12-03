@@ -9,6 +9,7 @@ class ProductModel {
   final int weight;
   final String? image;
   final String? sellerStoreName;
+  final bool sellerStoreOpen;
   final String? categoryName;
 
   ProductModel({
@@ -22,13 +23,19 @@ class ProductModel {
     required this.weight,
     this.image,
     this.sellerStoreName,
+    this.sellerStoreOpen = true,
     this.categoryName,
   });
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     String? store;
+    var storeOpen = true;
     if (json['seller'] != null && json['seller'] is Map) {
       store = json['seller']['store_name'] ?? json['seller']['name'];
+      final value = json['seller']['is_store_open'];
+      if (value != null) {
+        storeOpen = value == true || value == 1 || value.toString() == '1';
+      }
     }
 
     String? catName;
@@ -47,6 +54,7 @@ class ProductModel {
       weight: json['weight'] is int ? json['weight'] : int.tryParse(json['weight']?.toString() ?? '200') ?? 200,
       image: json['image'],
       sellerStoreName: store,
+      sellerStoreOpen: storeOpen,
       categoryName: catName,
     );
   }
