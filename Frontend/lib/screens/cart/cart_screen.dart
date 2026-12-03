@@ -6,7 +6,12 @@ import '../../utils/currency_formatter.dart';
 import '../order/checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
-  const CartScreen({super.key});
+  const CartScreen({
+    super.key,
+    this.isActive = true,
+  });
+
+  final bool isActive;
 
   @override
   State<CartScreen> createState() => _CartScreenState();
@@ -16,11 +21,22 @@ class _CartScreenState extends State<CartScreen> {
   List<CartItemModel> _items = [];
   double _subtotal = 0.0;
   bool _isLoading = true;
+  bool _isClearing = false;
 
   @override
   void initState() {
     super.initState();
-    _loadCart();
+    if (widget.isActive) _loadCart();
+  }
+
+  @override
+  void didUpdateWidget(CartScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCart();
+      });
+    }
   }
 
   Future<void> _loadCart() async {
@@ -53,6 +69,45 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  Future<void> _clearCart() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kosongkan Keranjang?'),
+        content: const Text('Semua barang akan dihapus dari keranjang.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Kosongkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isClearing = true);
+    final result = await ApiService.clearCart();
+    if (!mounted) return;
+    setState(() => _isClearing = false);
+    if (result['success'] == true) await _loadCart();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result['message'] ?? 'Keranjang gagal dikosongkan.'),
+        backgroundColor:
+            result['success'] == true ? Colors.teal : Colors.redAccent,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,19 +116,51 @@ class _CartScreenState extends State<CartScreen> {
         title: const Text('Keranjang Belanja'),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
+        actions: [
+          if (_items.isNotEmpty)
+            IconButton(
+              onPressed: _isClearing ? null : _clearCart,
+              tooltip: 'Kosongkan keranjang',
+              icon: _isClearing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.delete_sweep_outlined),
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: Colors.teal))
           : _items.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              ? RefreshIndicator(
+                  onRefresh: _loadCart,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     children: const [
-                      Icon(Icons.remove_shopping_cart, size: 72, color: Colors.grey),
+                      SizedBox(height: 180),
+                      Icon(
+                        Icons.remove_shopping_cart,
+                        size: 72,
+                        color: Colors.grey,
+                      ),
                       SizedBox(height: 12),
-                      Text(
-                        'Keranjang belanja Anda masih kosong!',
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
+                      Center(
+                        child: Text(
+                          'Keranjang belanja Anda masih kosong!',
+                          style: TextStyle(color: Colors.grey, fontSize: 16),
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          'Tarik ke bawah untuk memuat ulang.',
+                          style: TextStyle(color: Colors.grey, fontSize: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -134,6 +221,14 @@ class _CartScreenState extends State<CartScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
+                                    if (prod?.sellerStoreOpen == false)
+                                      const Text(
+                                        'Toko sedang tutup',
+                                        style: TextStyle(
+                                          color: Colors.redAccent,
+                                          fontSize: 11,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
