@@ -13,7 +13,7 @@ exports.getCart = async (req, res, next) => {
             {
               model: User,
               as: 'seller',
-              attributes: ['id', 'store_name'],
+              attributes: ['id', 'store_name', 'is_store_open'],
             },
           ],
         },
@@ -57,6 +57,14 @@ exports.addToCart = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: 'Produk tidak ditemukan!',
+      });
+    }
+
+    const seller = await User.findByPk(product.user_id);
+    if (!seller || !seller.is_store_open) {
+      return res.status(400).json({
+        success: false,
+        message: 'Toko penjual sedang tutup. Produk tidak bisa dipesan.',
       });
     }
 
@@ -118,7 +126,11 @@ exports.updateCartItem = async (req, res, next) => {
 
     const cartItem = await Cart.findOne({
       where: { id, user_id: req.user.id },
-      include: [{ model: Product, as: 'product' }],
+      include: [{
+        model: Product,
+        as: 'product',
+        include: [{ model: User, as: 'seller', attributes: ['is_store_open'] }],
+      }],
     });
 
     if (!cartItem) {
@@ -132,6 +144,13 @@ exports.updateCartItem = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: `Stok hanya tersedia ${cartItem.product.stock}!`,
+      });
+    }
+
+    if (!cartItem.product.seller?.is_store_open) {
+      return res.status(400).json({
+        success: false,
+        message: 'Toko penjual sedang tutup. Produk tidak bisa dipesan.',
       });
     }
 
