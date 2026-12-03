@@ -50,15 +50,29 @@ exports.getCategoryById = async (req, res, next) => {
 exports.createCategory = async (req, res, next) => {
   try {
     const { name, image } = req.body;
+    const normalizedName = typeof name === 'string' ? name.trim() : '';
 
-    if (!name) {
+    if (!normalizedName) {
       return res.status(400).json({
         success: false,
         message: 'Nama kategori wajib diisi!',
       });
     }
 
-    const category = await Category.create({ name, image });
+    const existingCategory = await Category.findOne({
+      where: { name: normalizedName },
+    });
+    if (existingCategory) {
+      return res.status(409).json({
+        success: false,
+        message: 'Nama kategori sudah digunakan!',
+      });
+    }
+
+    const category = await Category.create({
+      name: normalizedName,
+      image: typeof image === 'string' ? image : null,
+    });
 
     res.status(201).json({
       success: true,
