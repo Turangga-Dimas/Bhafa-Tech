@@ -18,7 +18,11 @@ exports.checkout = async (req, res, next) => {
     // Ambil semua item di keranjang user
     const cartItems = await Cart.findAll({
       where: { user_id: req.user.id },
-      include: [{ model: Product, as: 'product' }],
+      include: [{
+        model: Product,
+        as: 'product',
+        include: [{ model: User, as: 'seller' }],
+      }],
       transaction,
     });
 
@@ -38,6 +42,14 @@ exports.checkout = async (req, res, next) => {
         return res.status(400).json({
           success: false,
           message: 'Terdapat produk yang sudah tidak tersedia!',
+        });
+      }
+
+      if (!item.product.seller?.is_store_open) {
+        await transaction.rollback();
+        return res.status(400).json({
+          success: false,
+          message: `Toko untuk produk "${item.product.name}" sedang tutup.`,
         });
       }
 
@@ -143,10 +155,45 @@ exports.getMyOrders = async (req, res, next) => {
   }
 };
 
+exports.getSellerOrders = async (req, res, next) => {
+  try {
+    const sellerId = req.user.role === 'admin' ? undefined : req.user.id;
+    const orders = await Order.findAll({
+      include: [
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'name', 'email', 'phone'],
+        },
+        {
+          model: OrderItem,
+          as: 'items',
+          required: true,
+          include: [
+            {
+              model: Product,
+              as: 'product',
+              required: true,
+              ...(sellerId ? { where: { user_id: sellerId } } : {}),
+              attributes: ['id', 'user_id', 'name', 'image', 'price'],
+            },
+          ],
+        },
+      ],
+      order: [['created_at', 'DESC']],
+    });
+
+    res.status(200).json({ success: true, data: orders });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // 3. Ambil detail satu pesanan
 exports.getOrderDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const sellerId = req.user.role === 'umkm' ? req.user.id : undefined;
 
     const order = await Order.findByPk(id, {
       include: [
@@ -158,11 +205,13 @@ exports.getOrderDetail = async (req, res, next) => {
         {
           model: OrderItem,
           as: 'items',
+          required: Boolean(sellerId),
           include: [
             {
               model: Product,
               as: 'product',
-              attributes: ['id', 'name', 'image', 'price'],
+              ...(sellerId ? { where: { user_id: sellerId } } : {}),
+              attributes: ['id', 'user_id', 'name', 'image', 'price'],
             },
           ],
         },
@@ -176,8 +225,14 @@ exports.getOrderDetail = async (req, res, next) => {
       });
     }
 
-    // Hanya pembeli atau penjual/admin yang boleh melihat
-    if (order.user_id !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'umkm') {
+    const ownsSellerItems = order.items?.some(
+      (item) => item.product?.user_id === req.user.id
+    );
+    if (
+      order.user_id !== req.user.id &&
+      req.user.role !== 'admin' &&
+      !ownsSellerItems
+    ) {
       return res.status(403).json({
         success: false,
         message: 'Akses ditolak!',
@@ -224,6 +279,92 @@ exports.updateOrderStatus = async (req, res, next) => {
       data: order,
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+exports.updateSellerItemStatus = async (req, res, next) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const { itemId } = req.params;
+    const { status } = req.body;
+    const allowedTransitions = {
+      pending: ['processing', 'cancelled'],
+      processing: ['shipped', 'cancelled'],
+      shipped: ['completed'],
+      completed: [],
+      cancelled: [],
+    };
+
+    const item = await OrderItem.findByPk(itemId, {
+      include: [{ model: Product, as: 'product' }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!item) {
+      await transaction.rollback();
+      return res.status(404).json({
+        success: false,
+        message: 'Item pesanan tidak ditemukan!',
+      });
+    }
+
+    if (req.user.role !== 'admin' && item.product?.user_id !== req.user.id) {
+      await transaction.rollback();
+      return res.status(403).json({
+        success: false,
+        message: 'Anda tidak memiliki akses ke item pesanan ini.',
+      });
+    }
+
+    if (!allowedTransitions[item.seller_status]?.includes(status)) {
+      await transaction.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `Perubahan status dari "${item.seller_status}" ke "${status}" tidak diizinkan.`,
+      });
+    }
+
+    await item.update({ seller_status: status }, { transaction });
+    if (status === 'cancelled') {
+      await item.product.increment('stock', {
+        by: item.quantity,
+        transaction,
+      });
+    }
+
+    const allItems = await OrderItem.findAll({
+      where: { order_id: item.order_id },
+      attributes: ['seller_status'],
+      transaction,
+    });
+    const activeStatuses = allItems
+      .map((orderItem) => orderItem.seller_status || 'pending')
+      .filter((itemStatus) => itemStatus !== 'cancelled');
+
+    let orderStatus = 'cancelled';
+    if (activeStatuses.length > 0) {
+      const progress = ['pending', 'processing', 'shipped', 'completed'];
+      orderStatus = activeStatuses.reduce((slowest, itemStatus) =>
+        progress.indexOf(itemStatus) < progress.indexOf(slowest)
+          ? itemStatus
+          : slowest
+      );
+    }
+
+    const order = await Order.findByPk(item.order_id, { transaction });
+    await order.update({ status: orderStatus }, { transaction });
+    await transaction.commit();
+
+    res.status(200).json({
+      success: true,
+      message: `Status item pesanan diubah menjadi "${status}".`,
+      data: { item_id: item.id, seller_status: status, order_status: orderStatus },
+    });
+  } catch (error) {
+    await transaction.rollback();
     next(error);
   }
 };

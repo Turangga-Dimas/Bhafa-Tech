@@ -23,6 +23,11 @@ const OrderItem = sequelize.define('OrderItem', {
     type: DataTypes.DECIMAL(12, 2),
     allowNull: false,
   },
+  seller_status: {
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    defaultValue: 'pending',
+  },
 }, {
   tableName: 'order_items',
 });
