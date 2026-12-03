@@ -6,6 +6,7 @@ RESTful API backend untuk aplikasi mobile e-commerce toko tunggal **Bhafa Tech**
 
 ## 📋 Fitur Utama
 - **Autentikasi & Akun**: Register & Login dengan enkripsi password (Bcrypt) dan JWT Token. Mendukung role `customer` (pembeli) dan `umkm` (penjual).
+- **Toko Penjual**: Status buka/tutup toko, kelola produk, dan pesanan masuk dengan status proses per item.
 - **Katalog Kategori UMKM**: Kuliner, Kerajinan Tangan, Fashion/Batik, Herbal/Pertanian lokal.
 - **Katalog Produk UMKM**: CRUD produk lengkap dengan upload foto produk via Multer, filter pencarian & kategori, serta data stok & berat.
 - **Keranjang Belanja (Cart)**: Tambah produk, ubah kuantitas, hapus item, dan hitung subtotal otomatis.
@@ -66,12 +67,16 @@ Saat menghubungkan aplikasi mobile ke backend ini:
 | `POST` | `/api/v1/auth/login` | Login & dapatkan Bearer Token | Publik |
 | `GET` | `/api/v1/auth/profile` | Lihat profil akun yang sedang login | Bearer Token |
 | `PUT` | `/api/v1/auth/profile` | Update profil (alamat, telepon, toko) | Bearer Token |
+| `PUT` | `/api/v1/auth/store-status` | Buka/tutup toko dengan `{ "is_store_open": true/false }` | UMKM |
+
+Untuk mendaftar sebagai penjual, kirim `role: "umkm"` dan `store_name` pada endpoint register. `store_description` bersifat opsional. Pendaftaran publik tidak menerima role `admin`.
 
 ### 2. Kategori (`/api/v1/categories`)
 | Method | Endpoint | Keterangan | Akses |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/categories` | Ambil semua kategori UMKM | Publik |
 | `GET` | `/api/v1/categories/:id` | Ambil detail kategori & produknya | Publik |
+| `POST` | `/api/v1/categories` | Tambah kategori `{ name }` | Admin Token |
 
 ### 3. Produk UMKM (`/api/v1/products`)
 | Method | Endpoint | Keterangan | Akses |
@@ -97,5 +102,17 @@ Saat menghubungkan aplikasi mobile ke backend ini:
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/orders/checkout` | Checkout isi keranjang `{ shipping_address, payment_method }` | Bearer Token |
 | `GET` | `/api/v1/orders/my-orders` | Riwayat pesanan pembeli | Bearer Token |
+| `GET` | `/api/v1/orders/seller` | Pesanan masuk berisi produk milik penjual | UMKM |
+| `PUT` | `/api/v1/orders/seller-items/:itemId/status` | Proses, kirim, selesaikan, atau batalkan item pesanan | UMKM |
 | `GET` | `/api/v1/orders/:id` | Detail pesanan & item belanja | Bearer Token |
-| `PUT` | `/api/v1/orders/:id/status`| Update status pesanan (oleh UMKM/Admin) | UMKM Token |
+| `PUT` | `/api/v1/orders/:id/status`| Override status seluruh pesanan | Admin Token |
+
+Saat server lokal dijalankan, kolom status toko dan status item pesanan ditambahkan otomatis bila belum tersedia. Untuk deployment serverless, jalankan migrasi berikut sekali pada database sebelum deploy:
+
+```sql
+ALTER TABLE users
+  ADD COLUMN is_store_open BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE order_items
+  ADD COLUMN seller_status VARCHAR(20) NOT NULL DEFAULT 'pending';
+```

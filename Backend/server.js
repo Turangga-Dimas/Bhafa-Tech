@@ -1,10 +1,19 @@
 const dotenv = require('dotenv');
 dotenv.config();
 
+const { Sequelize } = require('sequelize');
 const app = require('./src/app');
 const { sequelize, Category } = require('./src/models');
 
 const PORT = process.env.PORT || 5000;
+
+const ensureColumn = async (table, column, definition) => {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable(table);
+  if (!Object.prototype.hasOwnProperty.call(columns, column)) {
+    await queryInterface.addColumn(table, column, definition);
+  }
+};
 
 // Fungsi inisialisasi server & database
 const startServer = async () => {
@@ -15,6 +24,16 @@ const startServer = async () => {
 
     // 2. Sinkronisasi Model ke Tabel MySQL (tanpa menghapus data yang ada)
     await sequelize.sync();
+    await ensureColumn('users', 'is_store_open', {
+      type: Sequelize.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    });
+    await ensureColumn('order_items', 'seller_status', {
+      type: Sequelize.STRING(20),
+      allowNull: false,
+      defaultValue: 'pending',
+    });
     console.log('✅ Semua model/tabel MySQL berhasil disinkronisasi.');
 
     // 3. Auto-seed Kategori Default Bhafa Tech jika tabel masih kosong
